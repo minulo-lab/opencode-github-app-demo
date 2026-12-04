@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 from datetime import date
+from pathlib import Path
 
 from pantry import store
 
@@ -35,6 +36,9 @@ def build_parser() -> argparse.ArgumentParser:
     remove.add_argument("name")
 
     commands.add_parser("expired", help="list the items past their expiry date")
+
+    importing = commands.add_parser("import", help="add the items in a CSV file")
+    importing.add_argument("file", type=Path, help="CSV with the columns name, quantity, expires")
     return parser
 
 
@@ -68,4 +72,9 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
     elif args.command == "expired":
         for item in store.expired(items, today):
             print(describe(item, today))
+    elif args.command == "import":
+        for item in store.read_csv(args.file):
+            items = store.add(items, item)
+        store.save(path, items)
+        print(f"Imported {args.file}")
     return 0
