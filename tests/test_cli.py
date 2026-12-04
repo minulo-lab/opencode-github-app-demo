@@ -31,6 +31,12 @@ def test_an_added_item_is_listed_with_its_days_left(capsys):
     assert "expires in 2d" in out
 
 
+def test_list_json_prints_the_items(capsys):
+    run(capsys, "add", "milk", "--expires", "2026-12-10")
+    _, out = run(capsys, "list", "--json")
+    assert '"milk"' in out
+
+
 def test_a_quantity_below_one_is_refused(capsys):
     code, _ = run(capsys, "add", "rice", "--qty", "0", "--expires", "2027-06-01")
     assert code == 2
