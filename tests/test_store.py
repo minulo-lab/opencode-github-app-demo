@@ -45,3 +45,9 @@ def test_removing_an_unknown_item_fails():
 
 def test_expired_lists_the_items_before_today():
     assert store.expired([MILK, EGGS], today=date(2026, 12, 15)) == [MILK]
+
+
+def test_read_csv_reads_one_item_per_row(tmp_path):
+    path = tmp_path / "shopping.csv"
+    path.write_text("name,quantity,expires\nmilk,1,2026-12-10\neggs,12,2026-12-20\n")
+    assert store.read_csv(path) == [MILK, EGGS]
