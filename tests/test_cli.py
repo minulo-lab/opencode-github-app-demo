@@ -47,3 +47,11 @@ def test_expired_lists_only_the_items_past_their_date(capsys):
     _, out = run(capsys, "expired")
     assert "milk" in out
     assert "eggs" not in out
+
+
+def test_soon_lists_the_items_expiring_in_the_next_days(capsys):
+    run(capsys, "add", "milk", "--expires", "2026-12-10")
+    run(capsys, "add", "eggs", "--expires", "2026-12-20")
+    _, out = run(capsys, "soon")
+    assert "milk" in out
+    assert "eggs" not in out

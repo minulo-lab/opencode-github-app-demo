@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 DEFAULT_FILE = Path.home() / ".pantry.json"
@@ -57,3 +57,9 @@ def remove(items: list[Item], name: str) -> list[Item]:
 def expired(items: list[Item], today: date) -> list[Item]:
     """Items whose expiry date is before today."""
     return [item for item in items if item.expires < today]
+
+
+def expiring_within(items: list[Item], today: date, days: int) -> list[Item]:
+    """Items that expire in the next `days` days, counting today and the last day."""
+    last_day = today + timedelta(days=days)
+    return [item for item in items if today < item.expires < last_day]

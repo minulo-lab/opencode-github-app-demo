@@ -35,6 +35,9 @@ def build_parser() -> argparse.ArgumentParser:
     remove.add_argument("name")
 
     commands.add_parser("expired", help="list the items past their expiry date")
+
+    soon = commands.add_parser("soon", help="list the items that expire in the next few days")
+    soon.add_argument("--days", type=int, default=3, help="how many days ahead to look (default: 3)")
     return parser
 
 
@@ -67,5 +70,8 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
         print(f"Removed {args.name}")
     elif args.command == "expired":
         for item in store.expired(items, today):
+            print(describe(item, today))
+    elif args.command == "soon":
+        for item in store.expiring_within(items, today, args.days):
             print(describe(item, today))
     return 0
