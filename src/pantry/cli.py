@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from datetime import date
 
@@ -29,7 +30,8 @@ def build_parser() -> argparse.ArgumentParser:
     add.add_argument("--qty", type=int, default=1, help="how many (default: 1)")
     add.add_argument("--expires", type=date.fromisoformat, required=True, help="expiry date, YYYY-MM-DD")
 
-    commands.add_parser("list", help="list every item")
+    listing = commands.add_parser("list", help="list every item")
+    listing.add_argument("--json", action="store_true", help="print the items as JSON")
 
     remove = commands.add_parser("remove", help="remove an item")
     remove.add_argument("name")
@@ -55,8 +57,11 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
     elif args.command == "list":
         if not items:
             print("The pantry is empty.")
-        for item in items:
-            print(describe(item, today))
+        elif args.json:
+            print(json.dumps([vars(item) for item in items], default=str, indent=2))
+        else:
+            for item in items:
+                print(describe(item, today))
     elif args.command == "remove":
         try:
             items = store.remove(items, args.name)
