@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 from dataclasses import dataclass, replace
@@ -57,3 +58,10 @@ def remove(items: list[Item], name: str) -> list[Item]:
 def expired(items: list[Item], today: date) -> list[Item]:
     """Items whose expiry date is before today."""
     return [item for item in items if item.expires < today]
+
+
+def read_csv(path: Path) -> list[Item]:
+    """Items from a CSV file with the columns name, quantity and expires."""
+    with path.open(newline="") as file:
+        rows = list(csv.DictReader(file))
+    return [Item(row["name"], int(row["quantity"]), date.fromisoformat(row["expires"])) for row in rows]
