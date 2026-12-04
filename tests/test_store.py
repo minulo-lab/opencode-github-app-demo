@@ -45,3 +45,16 @@ def test_removing_an_unknown_item_fails():
 
 def test_expired_lists_the_items_before_today():
     assert store.expired([MILK, EGGS], today=date(2026, 12, 15)) == [MILK]
+
+
+def test_expiring_within_counts_today_and_the_last_day():
+    today = date(2026, 12, 8)
+    yogurt = Item("yogurt", 1, today)
+    milk = Item("milk", 1, date(2026, 12, 11))
+    eggs = Item("eggs", 12, date(2026, 12, 12))
+    assert store.expiring_within([yogurt, milk, eggs], today, days=3) == [yogurt, milk]
+
+
+def test_expiring_within_leaves_out_what_already_expired():
+    bread = Item("bread", 1, date(2026, 12, 7))
+    assert store.expiring_within([bread], date(2026, 12, 8), days=3) == []
