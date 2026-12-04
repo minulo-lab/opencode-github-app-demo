@@ -1,0 +1,60 @@
+name: Demo bot
+
+# Stands in for a second person in demos of opencode-github-app. It posts reviews, opens pull requests and comments
+# as github-actions[bot], so the plugin sees feedback and review requests that aren't the viewer's own. The demo kit
+# runs it with `gh workflow run`; nothing else triggers it. The inputs reach the scripts through environment
+# variables, never through `${{ }}` inside `run`.
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: What to do
+        type: choice
+        options: [review, open-pr, comment]
+        required: true
+      number:
+        description: The pull request or issue (review, comment)
+        required: false
+      payload:
+        description: "JSON. review: {body, event, comments}. open-pr: {head, title, body, reviewer, labels}. comment: {body}"
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  act:
+    name: ${{ inputs.task }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NUMBER: ${{ inputs.number }}
+      PAYLOAD: ${{ inputs.payload }}
+    steps:
+      - name: Post a review
+        if: inputs.task == 'review'
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq .head.sha)
+          jq --arg sha "$sha" '. + {commit_id: $sha}' <<<"$PAYLOAD" \
+            | gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/reviews" --input - --jq .html_url
+
+      - name: Open a pull request
+        if: inputs.task == 'open-pr'
+        run: |
+          number=$(jq '{head, base: "main", title, body}' <<<"$PAYLOAD" \
+            | gh api "repos/$GITHUB_REPOSITORY/pulls" --input - --jq .number)
+          reviewer=$(jq -r '.reviewer // empty' <<<"$PAYLOAD")
+          if [ -n "$reviewer" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$number/requested_reviewers" -f "reviewers[]=$reviewer" --silent
+          fi
+          if [ "$(jq '.labels // [] | length' <<<"$PAYLOAD")" -gt 0 ]; then
+            jq '{labels}' <<<"$PAYLOAD" | gh api "repos/$GITHUB_REPOSITORY/issues/$number/labels" --input - --silent
+          fi
+          echo "Opened #$number"
+
+      - name: Comment
+        if: inputs.task == 'comment'
+        run: |
+          jq '{body}' <<<"$PAYLOAD" | gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" --input - --jq .html_url
